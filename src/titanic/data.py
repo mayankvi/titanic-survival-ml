@@ -29,6 +29,14 @@ def validate(df: pd.DataFrame, *, require_target: bool = True) -> pd.DataFrame:
     missing = [c for c in needed if c not in df.columns]
     if missing:
         raise DataError(f"missing expected column(s): {missing}")
+    # Value checks on the columns later stages key on. A mirror that changed its
+    # encoding (e.g. Survived as "yes"/"no") should fail here, not in a model.
+    if not df["PassengerId"].is_unique:
+        raise DataError("PassengerId is not unique")
+    if TARGET in df.columns and not df[TARGET].isin([0, 1]).all():
+        raise DataError(f"{TARGET} has values other than 0/1")
+    if not df["Pclass"].isin([1, 2, 3]).all():
+        raise DataError("Pclass has values other than 1/2/3")
     return df
 
 
