@@ -1,54 +1,43 @@
-# Titanic Survival — a defensible classification pipeline
+# Titanic Survival
 
-Predicting passenger survival on the Titanic ([Kaggle](https://www.kaggle.com/competitions/titanic))
-— done the honest way: a clean, leakage-safe pipeline with validation you can trust,
-not a leaderboard hack.
+Predicting which passengers survived the Titanic, using the classic
+[Kaggle dataset](https://www.kaggle.com/competitions/titanic).
 
-> **Status: 🏗️ in progress.** This repo is built incrementally. See the roadmap below
-> for what's done and what's next.
+I'm using this small, well-known dataset to work through a classification pipeline
+carefully: EDA, a baseline, cross-validation set up so the score isn't inflated by
+leakage, and metrics that fit the problem. The point is the workflow, not the
+leaderboard rank.
 
-## Why this project
+**Status: work in progress.** The table below tracks what's done.
 
-The Titanic dataset is small and famous, which makes it the right place to show
-*how I think* rather than how high I can push a score: careful validation, honest
-metrics, and features chosen for reasons I can explain.
-
-## The plan
+## Roadmap
 
 | Stage | What | Status |
 |---|---|---|
-| Scaffold | Project structure, env, data loader, tests | ✅ done |
-| Data & EDA | Load, validate, and honestly explore the data | ⬜ next |
-| Baseline | A simple, correct model + a metric that fits | ⬜ |
-| Iterate | Features & models, each with a *reason* | ⬜ |
-| Test & document | Reproducible from a clean clone | ⬜ |
+| Scaffold | Project structure, env, data loader, tests | done |
+| Data & EDA | Load, validate, explore (missingness, target balance) | next |
+| Baseline | A simple model with leakage-safe cross-validation | — |
+| Iterate | Features and models, with reasons for each change | — |
+| Test & document | Reproducible from a clean clone | — |
 
-## Project structure
+## Layout
 
 ```
 titanic-survival-ml/
-├── src/titanic/        # the package: data loading, features, modeling
-├── notebooks/          # exploratory analysis (narrative EDA)
-├── tests/              # pytest — keeps the pipeline honest
+├── src/titanic/        # package: data loading, features, modeling
+├── notebooks/          # exploratory analysis
+├── tests/              # pytest
 ├── data/               # raw data (gitignored; see data/README.md)
 └── requirements.txt
 ```
 
-## Getting started
+## Running it
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-pytest                                               # run the tests
+pytest
 ```
 
-Then download the data (see [`data/README.md`](data/README.md)) and start from
-`notebooks/`.
-
-## Approach notes
-
-Decisions and the reasoning behind them are recorded as the project grows, so the
-whole thing stays explainable end to end.
-
----
-*Part of my ML portfolio. Built in the open, one honest step at a time.*
+The data downloads automatically on first use (a public mirror of the Titanic set);
+see [`data/README.md`](data/README.md) for details.
