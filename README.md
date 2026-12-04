@@ -15,8 +15,8 @@ by leakage, scored with accuracy and ROC AUC. I'm not aiming for leaderboard ran
 |---|---|---|
 | Scaffold | Project structure, env, data loader, tests | done |
 | Data & EDA | Load, validate, explore (missingness, target balance) | done |
-| Baseline | A simple model with leakage-safe cross-validation | next |
-| Iterate | Features and models, with reasons for each change | — |
+| Baseline | A simple model with leakage-safe cross-validation | done |
+| Iterate | Features and models, with reasons for each change | next |
 | Test & document | Reproducible from a clean clone | — |
 
 ## Layout
@@ -63,4 +63,29 @@ version:
   ticket share an outcome more often than chance would give. The baseline will
   compare plain stratified CV with CV grouped by ticket to see how much that
   inflates the score.
+
+## Baseline
+
+```bash
+cd src && python -m titanic.baseline
+```
+
+Logistic regression on Age, SibSp, Parch, Fare, Pclass, Sex and Embarked, with
+imputation, scaling and encoding inside a sklearn `Pipeline`. 5-fold CV, repeated
+over 5 seeds. Grouped CV keeps everyone on a ticket in the same fold. Full output is in
+[`reports/baseline.md`](reports/baseline.md).
+
+| Model (grouped by ticket) | Accuracy | ROC AUC |
+|---|---|---|
+| Predict "died" for everyone | 0.616 | 0.500 |
+| Women survive, men don't | 0.787 | 0.767 |
+| Logistic regression | 0.791 ± 0.023 | 0.851 ± 0.032 |
+
+The model is only 0.4 points above the sex rule on accuracy, but it ranks
+passengers much better (AUC 0.85 vs 0.77). The two agree on about 92% of
+passengers. Plain stratified CV scores the model 0.3 points higher than grouped CV
+on both accuracy and AUC, which is small. Fare is per ticket, so the features do
+carry some ticket identity, but a linear model can't do much with it. Grouped CV is
+the number I'll report from here on, because the next features (ticket group size,
+titles, family) and more flexible models are where the leak could matter.
 
