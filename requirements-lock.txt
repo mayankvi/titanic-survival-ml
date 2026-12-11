@@ -1,0 +1,9 @@
+# Exact versions the committed reports were generated with (Python 3.13).
+# requirements.txt has the looser ranges; install this one to reproduce the
+# numbers in reports/ exactly.
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.9.1
+scipy==1.18.1
+matplotlib==3.11.2
+pytest==9.2.0

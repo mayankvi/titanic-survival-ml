@@ -17,7 +17,8 @@ by leakage, scored with accuracy and ROC AUC. I'm not aiming for leaderboard ran
 | Data & EDA | Load, validate, explore (missingness, target balance) | done |
 | Baseline | A simple model with leakage-safe cross-validation | done |
 | Iterate | Features and models, with reasons for each change | done |
-| Test & document | Reproducible from a clean clone | — |
+| Test | Tests on the real data that pin the reported numbers; clean-clone check; CI | done |
+| Document | Results and limitations written up | — |
 
 ## Layout
 
@@ -26,7 +27,7 @@ titanic-survival-ml/
 ├── src/titanic/        # package: data loading, features, modeling
 ├── notebooks/          # scratch exploration
 ├── reports/            # generated EDA report + figures
-├── tests/              # pytest
+├── tests/              # pytest (synthetic-data tests + real-data checks)
 ├── data/               # raw data (gitignored; see data/README.md)
 └── requirements.txt
 ```
@@ -35,9 +36,19 @@ titanic-survival-ml/
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-lock.txt   # exact versions; requirements.txt has ranges
 pytest
 ```
+
+`pytest` runs two kinds of tests. Most use small synthetic frames and need no
+data. The ones in `tests/test_reproduce.py` (marked `data`) download the CSV and
+check that the scores quoted below still come out of the code, to within 0.002.
+Offline, skip them with `pytest -m "not data"`. CI runs the full set on every push.
+
+I checked reproduction (on Windows, Python 3.13) by cloning the repo into an empty
+directory, installing `requirements-lock.txt` into a new venv and rerunning the
+three report scripts.
+`reports/` came out byte-for-byte identical to what's committed, figures included.
 
 The data downloads automatically on first use (a public mirror of the Titanic set);
 see [`data/README.md`](data/README.md) for details.
