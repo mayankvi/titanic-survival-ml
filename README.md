@@ -1,35 +1,44 @@
 # Titanic Survival
 
-Predicting which passengers survived the Titanic, using the classic
-[Kaggle dataset](https://www.kaggle.com/competitions/titanic).
+Predicting which passengers survived the Titanic, using the 891 labeled passengers
+from the classic [Kaggle dataset](https://www.kaggle.com/competitions/titanic).
 
-I'm using this small, well-known dataset to work through a classification
-pipeline: EDA, a baseline, and cross-validation set up so the score isn't inflated
-by leakage, scored with accuracy and ROC AUC. I'm not aiming for leaderboard rank.
+The dataset is small and well known, so the score matters less than the workflow,
+which I can explain step by step: EDA, a baseline next to simple
+rules, cross-validation grouped by ticket so passengers travelling together don't
+end up on both sides of a split, and feature changes kept or dropped based on
+paired fold-by-fold comparisons. Accuracy and ROC AUC are both reported.
 
-**Status: work in progress.** The table below tracks what's done.
+## Result
 
-## Roadmap
+Logistic regression on sex, class, age, port, title (Mr/Mrs/Miss/Master/Rare),
+family size band, per-person fare and a cabin-recorded flag. On 5-fold CV grouped
+by ticket, repeated over 5 seeds:
 
-| Stage | What | Status |
+| | Accuracy | ROC AUC |
 |---|---|---|
-| Scaffold | Project structure, env, data loader, tests | done |
-| Data & EDA | Load, validate, explore (missingness, target balance) | done |
-| Baseline | A simple model with leakage-safe cross-validation | done |
-| Iterate | Features and models, with reasons for each change | done |
-| Test | Tests on the real data that pin the reported numbers; clean-clone check; CI | done |
-| Document | Results and limitations written up | — |
+| Predict "died" for everyone | 0.616 | 0.500 |
+| Women survive, men don't | 0.787 | 0.767 |
+| Baseline logistic regression | 0.791 | 0.851 |
+| Final logistic regression | 0.829 | 0.872 |
+
+Most of the gain over the baseline (+0.029 of +0.038 accuracy) comes from one
+feature, the title, and most of that from boys: accuracy on the 40 "Master"
+passengers goes from 0.53 to 0.95. Gradient boosting on the same columns scored
+0.823 / 0.863. The
+sections below go through each step; [Limitations](#limitations) covers what these
+numbers don't show.
 
 ## Layout
 
 ```
 titanic-survival-ml/
-├── src/titanic/        # package: data loading, features, modeling
-├── notebooks/          # scratch exploration
-├── reports/            # generated EDA report + figures
-├── tests/              # pytest (synthetic-data tests + real-data checks)
-├── data/               # raw data (gitignored; see data/README.md)
-└── requirements.txt
+├── src/titanic/        # data loading, features, EDA/baseline/iterate scripts
+├── reports/            # generated reports + figures (rerun the scripts, don't edit)
+├── tests/              # pytest: synthetic-data unit tests + real-data checks
+├── data/               # raw CSV, gitignored; see data/README.md
+├── notebooks/          # empty; the analysis lives in the scripts so it reruns
+└── requirements.txt    # ranges; requirements-lock.txt has the exact versions
 ```
 
 ## Running it
@@ -140,3 +149,37 @@ docstring in `features.py` has the reasoning.
 
 The model from here on is logistic regression with title, family band,
 per-person fare and the cabin flag: 0.829 accuracy and 0.872 AUC on grouped CV.
+
+## Limitations
+
+- **No held-out test set.** Every number above is cross-validation on the same 891
+  rows that I used for EDA and for choosing features. I made those choices by
+  looking at these folds, so the final 0.829 is probably a little optimistic. The
+  Kaggle test file has no labels, and I didn't submit to the leaderboard.
+- **Small data, noisy differences.** Fold-to-fold std of accuracy is about 0.02,
+  and with ~180 passengers per fold one passenger is about half a point. The title
+  gain (+0.029, better on 22 of 25 folds) is larger than the fold noise. The family/fare and cabin gains
+  (+0.005 and +0.004) are within noise, so I kept them for other reasons, listed under
+  [Iterations](#iterations).
+- **Folds across seeds aren't independent.** The 25 folds come from reshuffling the
+  same rows, so "better on 22 of 25 folds" overstates how much evidence there is
+  compared with 25 separate samples. I use the counts as a rough guide, not as a test.
+- **`TicketSize` uses the full table.** It counts passengers per ticket over all 891
+  rows, not just the training fold. It uses no labels, and the reasoning is in
+  [`features.py`](src/titanic/features.py), but it's a different choice from the
+  one the EDA report planned. It also only sees passengers in this file: Kaggle's
+  unlabeled test passengers share some of these tickets, so group sizes here are
+  undercounts.
+- **The tree model got one setting, not a fair search.** Gradient boosting used
+  fixed hyperparameters chosen before looking at results. "Logistic regression did
+  better" means better than that configuration, not better than any tree model.
+- **Not tuned beyond defaults.** Logistic regression uses sklearn's default
+  regularization (C=1.0) and a 0.5 cutoff. I didn't check calibration.
+- **Survival was correlated within groups; the model predicts one row at a time.** Families
+  and ticket groups tended to live or die together. The model gets that only
+  through title, family band and fare. A model that used other group members'
+  outcomes might score higher, but grouped CV is there to stop those outcomes
+  leaking into the score.
+- **Historical data.** 891 passengers from one sinking. This is a modelling
+  exercise; the model has no use outside this dataset.
+
